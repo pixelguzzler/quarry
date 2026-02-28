@@ -73,6 +73,30 @@ local function isKeptItem(name)
   return false
 end
 
+local function isFuelSlot(slot)
+  local prev = turtle.getSelectedSlot()
+  turtle.select(slot)
+  local ok = turtle.refuel(0) -- test fuel without consuming
+  turtle.select(prev)
+  return ok
+end
+
+local function shouldDropAsJunk(slot, detail)
+  -- Drop only if it's NOT valuable AND NOT fuel
+  if not detail then return false end
+  if isKeptItem(detail.name) then return false end
+  if isFuelSlot(slot) then return false end
+  return true
+end
+
+local function shouldDeposit(slot, detail)
+  -- Deposit only valuables, but NEVER fuel
+  if not detail then return false end
+  if not isKeptItem(detail.name) then return false end
+  if isFuelSlot(slot) then return false end
+  return true
+end
+
 -------------------------
 -- Fuel/movement
 -------------------------
@@ -170,8 +194,9 @@ end
 local function purgeJunkKeepOres()
   for i = 1, 16 do
     local d = turtle.getItemDetail(i)
-    if d and not isKeptItem(d.name) then
-      dropJunkInSlot(i)
+    if d and shouldDropAsJunk(i, d) then
+      turtle.select(i)
+      if DROP_JUNK_DOWN then turtle.dropDown() else turtle.drop() end
     end
   end
   turtle.select(1)
@@ -191,7 +216,7 @@ local function dumpKeptToChestBehind()
   turnTo(2)
   for i = 1, 16 do
     local d = turtle.getItemDetail(i)
-    if d and isKeptItem(d.name) then
+    if d and shouldDeposit(i, d) then
       turtle.select(i)
       turtle.drop()
     end
